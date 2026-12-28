@@ -1,4 +1,4 @@
-package com.example.silenttime;
+package com.musman.silenttime;
 
 import android.app.*;
 import android.content.*;
