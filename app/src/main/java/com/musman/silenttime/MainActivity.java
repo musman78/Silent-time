@@ -1,270 +1,202 @@
-package com.musman.silenttime;
+package com.example.silenttime;
 
-import android.app.Activity;
-import android.app.AlarmManager;
-import android.app.AlertDialog;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.app.TimePickerDialog;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
+import android.app.*;
+import android.content.*;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Typeface;
 import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.*;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
-    static final int TOTAL = 10;
-    AudioManager am;
-    NotificationManager nm;
-    TextView status;
-    TextView[] slotText = new TextView[TOTAL];
-    Switch[] slotSwitch = new Switch[TOTAL];
+
+    static final String[] OPTIONS = {
+        "15 minute", "30 minute", "45 minute", "60 minute",
+        "90 minute", "120 minute", "180 minute (3 ghante)",
+        "240 minute (4 ghante)", "300 minute (5 ghante)",
+        "360 minute (6 ghante)", "420 minute (7 ghante)"
+    };
+    static final int[] VALUES = {15,30,45,60,90,120,180,240,300,360,420};
+
     SharedPreferences prefs;
+    LinearLayout list;
 
-    public static class SilentReceiver extends BroadcastReceiver {
-        public void onReceive(Context c, Intent intent) {
-            if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-                scheduleAll(c);
-                return;
-            }
-            AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (!nm.isNotificationPolicyAccessGranted()) return;
-            boolean silent = intent.getBooleanExtra("silent", true);
-            int slot = intent.getIntExtra("slot", 0);
-            int dur = intent.getIntExtra("dur", 45);
-            am.setRingerMode(silent ? AudioManager.RINGER_MODE_SILENT
-                                    : AudioManager.RINGER_MODE_NORMAL);
-            if (silent) {
-                long end = System.currentTimeMillis() + dur * 60000L;
-                setAlarm(c, end, 200 + slot, false, slot, dur);
-            } else {
-                scheduleAll(c);
-            }
-        }
-    }
-
-    static void setAlarm(Context c, long time, int code, boolean silent, int slot, int dur) {
-        AlarmManager alm = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        Intent i = new Intent(c, SilentReceiver.class);
-        i.putExtra("silent", silent);
-        i.putExtra("slot", slot);
-        i.putExtra("dur", dur);
-        PendingIntent pi = PendingIntent.getBroadcast(c, code, i,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (Build.VERSION.SDK_INT >= 31 && !alm.canScheduleExactAlarms()) {
-            alm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-        } else {
-            alm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-        }
-    }
-
-    static void scheduleAll(Context c) {
-        SharedPreferences p = c.getSharedPreferences("slots", MODE_PRIVATE);
-        for (int s = 0; s < TOTAL; s++) {
-            if (!p.getBoolean("on" + s, false)) continue;
-            int h = p.getInt("h" + s, 8);
-            int m = p.getInt("m" + s, 0);
-            int dur = p.getInt("dur" + s, 45);
-            Calendar cal = Calendar.getInstance();
-            cal.set(Calendar.HOUR_OF_DAY, h);
-            cal.set(Calendar.MINUTE, m);
-            cal.set(Calendar.SECOND, 0);
-            if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
-                cal.add(Calendar.DAY_OF_YEAR, 1);
-            }
-            setAlarm(c, cal.getTimeInMillis(), 100 + s, true, s, dur);
-        }
-    }
-
-    GradientDrawable round(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
-        return d;
-    }
-
-    Button makeBtn(String text, int color) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(17);
-        b.setBackground(round(color, 40));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 150, 1);
-        p.setMargins(10, 10, 10, 10);
-        b.setLayoutParams(p);
-        return b;
-    }
-
-    String timeText(int h, int m) {
-        String ap = h < 12 ? "subah" : (h < 17 ? "dopahar" : (h < 20 ? "sham" : "raat"));
-        int hh = h % 12;
-        if (hh == 0) hh = 12;
-        return hh + ":" + (m < 10 ? "0" : "") + m + " " + ap;
-    }
-
-    void refreshSlot(int s) {
-        int h = prefs.getInt("h" + s, 8 + s);
-        int m = prefs.getInt("m" + s, 0);
-        int dur = prefs.getInt("dur" + s, 45);
-        slotText[s].setText((s + 1) + ".  " + timeText(h, m) + "  -  " + dur + " minute");
-        slotSwitch[s].setChecked(prefs.getBoolean("on" + s, false));
-    }
-
-    void pickTime(final int s) {
-        int h = prefs.getInt("h" + s, 8 + s);
-        int m = prefs.getInt("m" + s, 0);
-        new TimePickerDialog(this, (view, hh, mm) -> {
-            prefs.edit().putInt("h" + s, hh).putInt("m" + s, mm).apply();
-            String[] options = {"15 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute"};
-            int[] values = {15, 30, 45, 60, 90, 120};
-            new AlertDialog.Builder(this)
-                .setTitle("Kitni der silent rakhein?")
-                .setItems(options, (d, which) -> {
-                    prefs.edit().putInt("dur" + s, values[which])
-                                .putBoolean("on" + s, true).apply();
-                    refreshSlot(s);
-                    scheduleAll(this);
-                    checkAlarmPermission();
-                    Toast.makeText(this, "Waqt set ho gaya", Toast.LENGTH_SHORT).show();
-                }).show();
-        }, h, m, false).show();
-    }
-
-    void setSilent(boolean on) {
-        if (!nm.isNotificationPolicyAccessGranted()) {
-            Toast.makeText(this, "Silent Time ko ON kar dein", Toast.LENGTH_LONG).show();
-            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
-            return;
-        }
-        am.setRingerMode(on ? AudioManager.RINGER_MODE_SILENT
-                            : AudioManager.RINGER_MODE_NORMAL);
-        showStatus();
-    }
-
-    void showStatus() {
-        boolean silent = am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
-        status.setText(silent ? "Phone Silent hai" : "Phone Normal hai");
-        status.setBackground(round(silent ? Color.parseColor("#C62828")
-                                           : Color.parseColor("#2E7D32"), 40));
-    }
-
-    protected void onResume() {
-        super.onResume();
-        if (status != null) showStatus();
-    }
-
-    protected void onCreate(Bundle s) {
-        super.onCreate(s);
-        am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        prefs = getSharedPreferences("slots", MODE_PRIVATE);
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("silent", MODE_PRIVATE);
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(50, 70, 50, 70);
-        root.setBackground(new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1A237E"), Color.parseColor("#6A1B9A")}));
+        root.setPadding(40, 50, 40, 50);
+        root.setBackgroundColor(Color.parseColor("#1B1035"));
         scroll.addView(root);
+        setContentView(scroll);
 
         TextView title = new TextView(this);
         title.setText("Silent Time");
+        title.setTextSize(32);
+        title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(34);
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
-        status = new TextView(this);
-        status.setTextColor(Color.WHITE);
-        status.setTextSize(21);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(30, 35, 30, 35);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.setMargins(0, 40, 0, 20);
-        status.setLayoutParams(sp);
-        root.addView(status);
+        TextView sub = new TextView(this);
+        sub.setText("10 waqt, har waqt 7 ghante tak silent");
+        sub.setTextColor(Color.parseColor("#C9B8FF"));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, 10, 0, 30);
+        root.addView(sub);
 
-        LinearLayout row = new LinearLayout(this);
-        Button onBtn = makeBtn("SILENT ON", Color.parseColor("#C62828"));
-        Button offBtn = makeBtn("SILENT OFF", Color.parseColor("#2E7D32"));
-        onBtn.setOnClickListener(v -> setSilent(true));
-        offBtn.setOnClickListener(v -> setSilent(false));
-        row.addView(onBtn);
-        row.addView(offBtn);
-        root.addView(row);
+        Button perm = new Button(this);
+        perm.setText("Silent ki ijazat dein");
+        perm.setOnClickListener(v -> {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (!nm.isNotificationPolicyAccessGranted()) {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+            } else {
+                Toast.makeText(this, "Ijazat mil gayi hai", Toast.LENGTH_SHORT).show();
+            }
+        });
+        root.addView(perm);
 
-        TextView label = new TextView(this);
-        label.setText("Rozana ke 10 waqt (waqt par dabayein)");
-        label.setTextColor(Color.parseColor("#FFE082"));
-        label.setTextSize(19);
-        label.setPadding(10, 50, 10, 20);
-        root.addView(label);
-
-        for (int i = 0; i < TOTAL; i++) {
-            final int slot = i;
-            LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setBackground(round(Color.parseColor("#283593"), 35));
-            r.setPadding(35, 30, 25, 30);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-            rp.setMargins(0, 10, 0, 10);
-            r.setLayoutParams(rp);
-
-            slotText[i] = new TextView(this);
-            slotText[i].setTextColor(Color.WHITE);
-            slotText[i].setTextSize(19);
-            slotText[i].setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-            slotText[i].setOnClickListener(v -> pickTime(slot));
-            r.addView(slotText[i]);
-
-            slotSwitch[i] = new Switch(this);
-            slotSwitch[i].setOnCheckedChangeListener((v, checked) -> {
-                prefs.edit().putBoolean("on" + slot, checked).apply();
-                scheduleAll(this);
-                if (checked) checkAlarmPermission();
-            });
-            r.addView(slotSwitch[i]);
-            root.addView(r);
-            refreshSlot(i);
-        }
-
-        TextView note = new TextView(this);
-        note.setText("Waqt set karne ke baad switch ON rakhein. Phone us waqt khud silent ho jayega.");
-        note.setTextColor(Color.parseColor("#D1C4E9"));
-        note.setTextSize(15);
-        note.setPadding(10, 40, 10, 0);
-        root.addView(note);
-
-        setContentView(scroll);
-        showStatus();
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        root.addView(list);
+        buildSlots();
         scheduleAll(this);
     }
 
-    void checkAlarmPermission() {
-        if (Build.VERSION.SDK_INT >= 31) {
-            AlarmManager alm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            if (!alm.canScheduleExactAlarms()) {
-                Toast.makeText(this, "Alarm ki ijazat ON kar dein", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                    Uri.parse("package:" + getPackageName())));
+    void buildSlots() {
+        list.removeAllViews();
+        for (int i = 0; i < 10; i++) {
+            final int slot = i;
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(30, 25, 30, 25);
+            card.setBackgroundColor(Color.parseColor("#2A1B52"));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 25, 0, 0);
+            card.setLayoutParams(lp);
+
+            Switch sw = new Switch(this);
+            sw.setText("Waqt " + (i + 1));
+            sw.setTextSize(20);
+            sw.setTextColor(Color.WHITE);
+            sw.setChecked(prefs.getBoolean("on" + i, false));
+            sw.setOnCheckedChangeListener((v, checked) -> {
+                prefs.edit().putBoolean("on" + slot, checked).apply();
+                scheduleAll(this);
+            });
+            card.addView(sw);
+
+            int hour = prefs.getInt("hour" + i, 22);
+            int min = prefs.getInt("min" + i, 0);
+            int dur = prefs.getInt("dur" + i, 60);
+
+            Button timeBtn = new Button(this);
+            timeBtn.setText("Shuru: " + String.format("%02d:%02d", hour, min));
+            timeBtn.setOnClickListener(v -> new TimePickerDialog(this, (view, h, m) -> {
+                prefs.edit().putInt("hour" + slot, h).putInt("min" + slot, m).apply();
+                buildSlots();
+                scheduleAll(this);
+            }, hour, min, false).show());
+            card.addView(timeBtn);
+
+            Button durBtn = new Button(this);
+            durBtn.setText("Kitni der: " + labelFor(dur));
+            durBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Kitni der silent?")
+                .setItems(OPTIONS, (d, which) -> {
+                    prefs.edit().putInt("dur" + slot, VALUES[which]).apply();
+                    buildSlots();
+                    scheduleAll(this);
+                }).show());
+            card.addView(durBtn);
+
+            list.addView(card);
+        }
+    }
+
+    static String labelFor(int dur) {
+        for (int i = 0; i < VALUES.length; i++)
+            if (VALUES[i] == dur) return OPTIONS[i];
+        return dur + " minute";
+    }
+
+    static void scheduleAll(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences("silent", MODE_PRIVATE);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(ALARM_SERVICE);
+        long now = System.currentTimeMillis();
+
+        for (int i = 0; i < 10; i++) {
+            cancel(ctx, am, i * 2);
+            cancel(ctx, am, i * 2 + 1);
+            if (!p.getBoolean("on" + i, false)) continue;
+
+            int hour = p.getInt("hour" + i, 22);
+            int min = p.getInt("min" + i, 0);
+            int dur = p.getInt("dur" + i, 60);
+
+            Calendar start = Calendar.getInstance();
+            start.set(Calendar.HOUR_OF_DAY, hour);
+            start.set(Calendar.MINUTE, min);
+            start.set(Calendar.SECOND, 0);
+            long startMs = start.getTimeInMillis();
+            long endMs = startMs + dur * 60000L;
+
+            if (now >= startMs && now < endMs) {
+                setSilent(ctx, true);
+                setAlarm(ctx, am, i * 2 + 1, endMs, false);
+            } else {
+                if (startMs <= now) startMs += 24 * 60 * 60000L;
+                setAlarm(ctx, am, i * 2, startMs, true);
+                setAlarm(ctx, am, i * 2 + 1, startMs + dur * 60000L, false);
             }
         }
     }
-}
+
+    static void setAlarm(Context ctx, AlarmManager am, int code, long time, boolean silent) {
+        Intent in = new Intent(ctx, SilentReceiver.class);
+        in.putExtra("silent", silent);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
+        } else {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
+        }
+    }
+
+    static void cancel(Context ctx, AlarmManager am, int code) {
+        Intent in = new Intent(ctx, SilentReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi);
+    }
+
+    static void setSilent(Context ctx, boolean silent) {
+        AudioManager audio = (AudioManager) ctx.getSystemService(AUDIO_SERVICE);
+        audio.setRingerMode(silent
+            ? AudioManager.RINGER_MODE_SILENT
+            : AudioManager.RINGER_MODE_NORMAL);
+    }
+
+    public static class SilentReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context ctx, Intent intent) {
+            if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+                scheduleAll(ctx);
+            } else {
+                setSilent(ctx, intent.getBooleanExtra("silent", true));
+                scheduleAll(ctx);
+            }
+        }
+    }
