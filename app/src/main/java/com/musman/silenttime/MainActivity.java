@@ -168,7 +168,7 @@ if (now >= startMs && now < endMs) {
     setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
 }
     }
-
+    }
         static void setAlarm(Context ctx, AlarmManager am, int code, long timeMs, boolean silent, boolean vib) {
     Intent in = new Intent(ctx, SilentReceiver.class);
     in.putExtra("silent", silent);
