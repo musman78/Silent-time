@@ -434,6 +434,7 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
     AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
     audio.setRingerMode(silent
         ? (vib ? AudioManager.RINGER_MODE_VIBRATE : AudioManager.RINGER_MODE_SILENT)
+                                        //: AudioManager.RINGER_MODE_SILENT)
         : AudioManager.RINGER_MODE_NORMAL);
 }
 
@@ -443,6 +444,7 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
                 scheduleAll(ctx);
             } else {
+                            android.widget.Toast.makeText(ctx, "vib=" + intent.getBooleanExtra("vib", false), android.widget.Toast.LENGTH_LONG).show();
     setSilent(ctx, intent.getBooleanExtra("silent", true), intent.getBooleanExtra("vib", false));
                 scheduleAll(ctx);
                 }}}
