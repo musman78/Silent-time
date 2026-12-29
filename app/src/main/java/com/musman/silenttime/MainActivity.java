@@ -11,7 +11,9 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.*;
 import java.util.Calendar;
-
+import java.io.*;
+import java.net.*;
+import org.json.*;
 public class MainActivity extends Activity {
     static final String[] OPTIONS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute", "150 minute", "180 minute", "240 minute", "300 minute", "360 minute", "420 minute"};
     static final int[] VALUES = {5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 500};
@@ -74,7 +76,7 @@ public class MainActivity extends Activity {
         root.addView(city);
                 Button quran = new Button(this);
         quran.setText("قرآن پاک");
-        quran.setOnClickListener(v -> showQuran());
+        quran.setOnClickListener(v -> showQuranOffline());
         root.addView(quran);
         
                 applyPrayerTimes(this);
@@ -92,6 +94,115 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new android.webkit.WebViewClient());
         setContentView(w);
         w.loadUrl("https://tajweediquran.com/");
+        }
+        void showQuranOffline() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(32, 32, 32, 32);
+        sv.addView(box);
+        TextView title = new TextView(this);
+        title.setText("قرآن پاک");
+        title.setTextSize(28);
+        box.addView(title);
+        TextView status = new TextView(this);
+        status.setText("لوڈ ہو رہا ہے...");
+        status.setTextSize(18);
+        box.addView(status);
+        setContentView(sv);
+        new Thread(() -> {
+            try {
+                File fa = new File(getFilesDir(), "quran_ar.json");
+                File fu = new File(getFilesDir(), "quran_ur.json");
+                if (!fa.exists() || fa.length() < 100000) {
+                    runOnUiThread(() -> status.setText("پہلی بار قرآن ڈاؤن لوڈ ہو رہا ہے، انٹرنیٹ آن رکھو..."));
+                    download("https://api.alquran.cloud/v1/quran/quran-uthmani", fa);
+                }
+                if (!fu.exists() || fu.length() < 100000) {
+                    download("https://api.alquran.cloud/v1/quran/ur.jalandhry", fu);
+                }
+                JSONArray ar = readJson(fa).getJSONObject("data").getJSONArray("surahs");
+                JSONArray ur = readJson(fu).getJSONObject("data").getJSONArray("surahs");
+                runOnUiThread(() -> {
+                    status.setText("سورت منتخب کرو");
+                    for (int i = 0; i < ar.length(); i++) {
+                        final int idx = i;
+                        try {
+                            JSONObject s = ar.getJSONObject(i);
+                            Button b = new Button(this);
+                            b.setText((i + 1) + ". " + s.getString("name") + "  (" + s.getString("englishName") + ")");
+                            b.setTextSize(18);
+                            b.setOnClickListener(v -> showSurah(ar, ur, idx));
+                            box.addView(b);
+                        } catch (Exception e) {}
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("ڈاؤن لوڈ نہیں ہوا۔ انٹرنیٹ آن کر کے دوبارہ کوشش کرو۔"));
+            }
+        }).start();
+    }
+
+    void download(String url, File out) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(30000);
+        c.setReadTimeout(60000);
+        InputStream in = c.getInputStream();
+        FileOutputStream fos = new FileOutputStream(out);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+        fos.close();
+        in.close();
+    }
+
+    JSONObject readJson(File f) throws Exception {
+        FileInputStream in = new FileInputStream(f);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        in.close();
+        return new JSONObject(bos.toString("UTF-8"));
+    }
+        void showSurah(JSONArray ar, JSONArray ur, int idx) {
+        try {
+            JSONObject sa = ar.getJSONObject(idx);
+            JSONObject su = ur.getJSONObject(idx);
+            JSONArray aa = sa.getJSONArray("ayahs");
+            JSONArray au = su.getJSONArray("ayahs");
+            ScrollView sv = new ScrollView(this);
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(32, 32, 32, 32);
+            sv.addView(box);
+            Button back = new Button(this);
+            back.setText("← سورتوں کی فہرست");
+            back.setOnClickListener(v -> showQuranOffline());
+            box.addView(back);
+            TextView title = new TextView(this);
+            title.setText((idx + 1) + ". " + sa.getString("name"));
+            title.setTextSize(28);
+            box.addView(title);
+            for (int i = 0; i < aa.length(); i++) {
+                JSONObject a = aa.getJSONObject(i);
+                TextView tv = new TextView(this);
+                tv.setText(a.getString("text") + " ﴿" + a.getInt("numberInSurah") + "﴾");
+                tv.setTextSize(26);
+                tv.setPadding(0, 24, 0, 8);
+                tv.setTextAlignment(android.view.View.TEXT_ALIGNMENT_TEXT_END);
+                box.addView(tv);
+                if (i < au.length()) {
+                    TextView tu = new TextView(this);
+                    tu.setText(au.getJSONObject(i).getString("text"));
+                    tu.setTextSize(18);
+                    tu.setPadding(0, 0, 0, 24);
+                    tu.setTextAlignment(android.view.View.TEXT_ALIGNMENT_TEXT_END);
+                    box.addView(tu);
+                }
+            }
+            setContentView(sv);
+        } catch (Exception e) {}
         }
     
     void showPrayers() {
