@@ -436,6 +436,10 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
         ? (vib ? AudioManager.RINGER_MODE_VIBRATE : AudioManager.RINGER_MODE_SILENT)
                                         //: AudioManager.RINGER_MODE_SILENT)
         : AudioManager.RINGER_MODE_NORMAL);
+            if (silent && vib) {
+            android.os.Vibrator v = (android.os.Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(android.os.VibrationEffect.createOneShot(600, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            }
 }
 
     public static class SilentReceiver extends BroadcastReceiver {
