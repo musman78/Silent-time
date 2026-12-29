@@ -13,8 +13,8 @@ import android.widget.*;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
-    static final String[] OPTIONS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute"};
-    static final int[] VALUES = {5, 10, 15, 20, 30, 45, 60, 90, 120};
+    static final String[] OPTIONS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute", "150 minute", "180 minute", "240 minute", "300 minute", "360 minute", "420 minute"};
+    static final int[] VALUES = {5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 500};
 
     SharedPreferences prefs;
     LinearLayout list;
