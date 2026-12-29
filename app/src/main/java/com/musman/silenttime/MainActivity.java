@@ -175,11 +175,11 @@ if (now >= startMs && now < endMs) {
     in.putExtra("vib", vib);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-        } else {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-        }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeMs, pi);
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT)
+            am.setExact(AlarmManager.RTC_WAKEUP, timeMs, pi);
+        else am.set(AlarmManager.RTC_WAKEUP, timeMs, pi);
     }
 
     static void cancel(Context ctx, AlarmManager am, int code) {
