@@ -78,6 +78,10 @@ public class MainActivity extends Activity {
         quran.setText("قرآن پاک");
         quran.setOnClickListener(v -> showQuranOffline());
         root.addView(quran);
+                Button taj = new Button(this);
+        taj.setText("تجویدی قرآن 16 لائن");
+        taj.setOnClickListener(v -> showQuran());
+        root.addView(taj);
         
                 applyPrayerTimes(this);
         list = new LinearLayout(this);
@@ -91,6 +95,7 @@ public class MainActivity extends Activity {
         android.webkit.WebView w = new android.webkit.WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
+                    w.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK);
         w.setWebViewClient(new android.webkit.WebViewClient());
         setContentView(w);
         w.loadUrl("https://tajweediquran.com/");
