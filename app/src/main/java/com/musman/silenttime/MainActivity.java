@@ -13,14 +13,8 @@ import android.widget.*;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
-
-    static final String[] OPTIONS = {
-        "15 minute", "30 minute", "45 minute", "60 minute",
-        "90 minute", "120 minute", "180 minute (3 ghante)",
-        "240 minute (4 ghante)", "300 minute (5 ghante)",
-        "360 minute (6 ghante)", "420 minute (7 ghante)"
-    };
-    static final int[] VALUES = {15,30,45,60,90,120,180,240,300,360,420};
+    static final String[] LABELS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute"};
+    static final int[] VALUES = {5, 10, 15, 20, 30, 45, 60, 90, 120};
 
     SharedPreferences prefs;
     LinearLayout list;
@@ -69,11 +63,11 @@ public class MainActivity extends Activity {
         namaz.setOnClickListener(v -> showPrayers());
         root.addView(namaz);
                 Button city = new Button(this);
-        boolean bwp = getSharedPreferences("sched", MODE_PRIVATE).getBoolean("cityBwp", false);
+        boolean bwp = getSharedPreferences("silent", MODE_PRIVATE).getBoolean("cityBwp", false);
         city.setText(bwp ? "City: Bahawalpur" : "City: Kehror Pakka");
         city.setOnClickListener(v -> {
-            boolean now = getSharedPreferences("sched", MODE_PRIVATE).getBoolean("cityBwp", false);
-            getSharedPreferences("sched", MODE_PRIVATE).edit().putBoolean("cityBwp", !now).apply();
+            boolean now = getSharedPreferences("silent", MODE_PRIVATE).getBoolean("cityBwp", false);
+            getSharedPreferences("silent", MODE_PRIVATE).edit().putBoolean("cityBwp", !now).apply();
             scheduleAll(this);
             recreate();
         });
@@ -155,7 +149,7 @@ public class MainActivity extends Activity {
             card.setLayoutParams(lp);
 
             Switch sw = new Switch(this);
-            sw.setText("Waqt " + (i + 1));
+                    sw.setText(prefs.getString("title" + i, "Waqt " + (i + 1)));
             sw.setTextSize(20);
             sw.setTextColor(Color.WHITE);
             sw.setChecked(prefs.getBoolean("on" + i, false));
@@ -184,7 +178,7 @@ public class MainActivity extends Activity {
                 .setTitle("Kitni der silent?")
                 .setItems(OPTIONS, (d, which) -> {
                     prefs.edit().putInt("dur" + slot, VALUES[which]).apply();
-                    buildSlots();
+                buildSlots();
                     scheduleAll(this);
                 }).show());
             card.addView(durBtn);
@@ -207,7 +201,7 @@ card.addView(modeBtn);
         return dur + " minute";
     }
     static void applyPrayerTimes(Context ctx) {
-        SharedPreferences p = ctx.getSharedPreferences("sched", MODE_PRIVATE);
+        SharedPreferences p = ctx.getSharedPreferences("silent", MODE_PRIVATE);
         boolean bwp = p.getBoolean("cityBwp", false);
         double lat = bwp ? 29.395 : 29.62;
         double lon = bwp ? 71.683 : 71.95;
