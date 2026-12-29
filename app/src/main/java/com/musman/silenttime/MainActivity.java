@@ -64,14 +64,71 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(perm);
-
+        Button namaz = new Button(this);
+        namaz.setText("5 Namaz - Kehror Pakka / Bahawalpur");
+        namaz.setOnClickListener(v -> showPrayers());
+        root.addView(namaz);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
         buildSlots();
         scheduleAll(this);
     }
+    void showPrayers() {
+        String s = "Kehror Pakka\n" + prayerText(29.62, 71.25)
+                + "\n\nBahawalpur\n" + prayerText(29.40, 71.68);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("5 Namaz ke Auqaat")
+                .setMessage(s)
+                .setPositiveButton("Theek hai", null)
+                .show();
+    }
 
+    String prayerText(double lat, double lng) {
+        double[] t = prayerTimes(lat, lng);
+        String[] n = {"Fajr", "Zuhr", "Asr", "Maghrib", "Isha"};
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 5; i++) {
+            int m = (int) Math.round(t[i]);
+            int h = m / 60, mm = m % 60;
+            String ap = h >= 12 ? "PM" : "AM";
+            int h12 = h % 12; if (h12 == 0) h12 = 12;
+            b.append(n[i]).append(": ").append(h12).append(":")
+             .append(mm < 10 ? "0" : "").append(mm).append(" ").append(ap);
+            if (i < 4) b.append("\n");
+        }
+        return b.toString();
+    }
+
+    double[] prayerTimes(double lat, double lng) {
+        int doy = Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
+        double g = 2 * Math.PI / 365.0 * (doy - 1);
+        double eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g)
+                - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g)
+                - 0.040849 * Math.sin(2 * g));
+        double decl = 0.006918 - 0.399912 * Math.cos(g)
+                + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+                + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g)
+                + 0.00148 * Math.sin(3 * g);
+        double noon = 720 - 4 * lng - eq + 300;
+        double la = Math.toRadians(lat);
+        double fajr = noon - 4 * hourAngle(la, decl, -18);
+        double maghrib = noon + 4 * hourAngle(la, decl, -0.833);
+        double isha = noon + 4 * hourAngle(la, decl, -18);
+        double asrAlt = Math.toDegrees(Math.atan(1.0 /
+                (2 + Math.tan(Math.abs(la - decl)))));
+        double asr = noon + 4 * hourAngle(la, decl, asrAlt);
+        return new double[]{fajr, noon + 5, asr, maghrib, isha};
+    }
+
+    double hourAngle(double la, double decl, double altDeg) {
+        double a = Math.toRadians(altDeg);
+        double c = (Math.sin(a) - Math.sin(la) * Math.sin(decl))
+                / (Math.cos(la) * Math.cos(decl));
+        if (c < -1) c = -1; if (c > 1) c = 1;
+        return Math.toDegrees(Math.acos(c));
+    }
+    
     void buildSlots() {
         list.removeAllViews();
         for (int i = 0; i < 10; i++) {
