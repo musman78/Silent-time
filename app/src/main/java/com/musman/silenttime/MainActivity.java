@@ -72,13 +72,24 @@ public class MainActivity extends Activity {
             recreate();
         });
         root.addView(city);
+        
                 applyPrayerTimes(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
         buildSlots();
         scheduleAll(this);
+        
     }
+        void showQuran() {
+        android.webkit.WebView w = new android.webkit.WebView(this);
+        w.getSettings().setJavaScriptEnabled(true);
+        w.getSettings().setDomStorageEnabled(true);
+        w.setWebViewClient(new android.webkit.WebViewClient());
+        setContentView(w);
+        w.loadUrl("https://tajweediquran.com/");
+        }
+    
     void showPrayers() {
         String s = "Kehror Pakka\n" + prayerText(29.62, 71.25)
                 + "\n\nBahawalpur\n" + prayerText(29.40, 71.68);
@@ -104,9 +115,8 @@ public class MainActivity extends Activity {
         }
         return b.toString();
     }
-
-    double[] prayerTimes(double lat, double lng) {
-        int doy = Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
+        double[] prayerTimes(double lat, double lng) {
+            int doy = Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
         double g = 2 * Math.PI / 365.0 * (doy - 1);
         double eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g)
                 - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g)
