@@ -13,7 +13,7 @@ import android.widget.*;
 import java.util.Calendar;
 
 public class MainActivity extends Activity {
-    static final String[] LABELS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute"};
+    static final String[] OPTIONS = {"5 minute", "10 minute", "15 minute", "20 minute", "30 minute", "45 minute", "60 minute", "90 minute", "120 minute"};
     static final int[] VALUES = {5, 10, 15, 20, 30, 45, 60, 90, 120};
 
     SharedPreferences prefs;
