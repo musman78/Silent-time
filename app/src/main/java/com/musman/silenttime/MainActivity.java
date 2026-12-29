@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
         root.addView(quran);
                 Button taj = new Button(this);
         taj.setText("تجویدی قرآن 16 لائن");
-        taj.setOnClickListener(v -> showQuran());
+        taj.setOnClickListener(v -> showTajPdf());
         root.addView(taj);
         
                 applyPrayerTimes(this);
@@ -445,7 +445,75 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             } else {
     setSilent(ctx, intent.getBooleanExtra("silent", true), intent.getBooleanExtra("vib", false));
                 scheduleAll(ctx);
+                }}}
+                    void showTajPdf() {
+        java.io.File f = new java.io.File(getFilesDir(), "taj.pdf");
+        if (!f.exists()) {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+            i.setType("application/pdf");
+            startActivityForResult(i, 7);
+            return;
+        }
+        int page = getSharedPreferences("app", 0).getInt("tajpage", 0);
+        renderTaj(page);
+    }
+        protected void onActivityResult(int q, int r, android.content.Intent d) {
+        super.onActivityResult(q, r, d);
+        if (q != 7 || d == null || d.getData() == null) return;
+        new Thread(() -> {
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(d.getData());
+                java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "taj.pdf"));
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                in.close();
+                out.close();
+                runOnUiThread(() -> showTajPdf());
+            } catch (Exception e) {
             }
+        }).start();
+    }
+        void renderTaj(int page) {
+        try {
+            android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(new java.io.File(getFilesDir(), "taj.pdf"), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+            android.graphics.pdf.PdfRenderer ren = new android.graphics.pdf.PdfRenderer(fd);
+            if (page < 0) page = 0;
+            if (page >= ren.getPageCount()) page = ren.getPageCount() - 1;
+            final int p = page;
+            getSharedPreferences("app", 0).edit().putInt("tajpage", p).apply();
+            android.graphics.pdf.PdfRenderer.Page pg = ren.openPage(p);
+            int w = 1080;
+            int h = w * pg.getHeight() / pg.getWidth();
+            android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            bm.eraseColor(android.graphics.Color.WHITE);
+            pg.render(bm, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            pg.close();
+            ren.close();
+            fd.close();
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            android.widget.ImageView img = new android.widget.ImageView(this);
+            img.setImageBitmap(bm);
+            img.setAdjustViewBounds(true);
+            root.addView(img);
+            LinearLayout bar = new LinearLayout(this);
+            Button next = new Button(this);
+            next.setText("اگلا صفحہ");
+            next.setOnClickListener(v -> renderTaj(p + 1));
+            bar.addView(next);
+            TextView label = new TextView(this);
+            label.setText("  صفحہ " + (p + 1) + "  ");
+            label.setTextSize(18);
+            bar.addView(label);
+            Button prev = new Button(this);
+            prev.setText("پچھلا صفحہ");
+            prev.setOnClickListener(v -> renderTaj(p - 1));
+            bar.addView(prev);
+            root.addView(bar);
+            setContentView(root);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "PDF نہیں کھلی: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
     }
 }
