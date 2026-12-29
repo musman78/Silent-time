@@ -120,6 +120,14 @@ public class MainActivity extends Activity {
                     scheduleAll(this);
                 }).show());
             card.addView(durBtn);
+            Button modeBtn = new Button(this);
+modeBtn.setText(prefs.getBoolean("vib" + slot, false) ? "Mode: Vibration" : "Mode: Silent");
+modeBtn.setOnClickListener(v -> {
+    prefs.edit().putBoolean("vib" + slot, !prefs.getBoolean("vib" + slot, false)).apply();
+    buildSlots();
+    scheduleAll(this);
+});
+card.addView(modeBtn);
 
             list.addView(card);
         }
