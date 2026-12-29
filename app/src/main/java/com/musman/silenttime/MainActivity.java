@@ -72,6 +72,10 @@ public class MainActivity extends Activity {
             recreate();
         });
         root.addView(city);
+                Button quran = new Button(this);
+        quran.setText("قرآن پاک");
+        quran.setOnClickListener(v -> showQuran());
+        root.addView(quran);
         
                 applyPrayerTimes(this);
         list = new LinearLayout(this);
