@@ -152,6 +152,7 @@ card.addView(modeBtn);
             int hour = p.getInt("hour" + i, 22);
             int min = p.getInt("min" + i, 0);
             int dur = p.getInt("dur" + i, 60);
+            boolean vib = p.getBoolean("vib" + i, false);
 
             Calendar start = Calendar.getInstance();
             start.set(Calendar.HOUR_OF_DAY, hour);
@@ -159,21 +160,19 @@ card.addView(modeBtn);
             start.set(Calendar.SECOND, 0);
             long startMs = start.getTimeInMillis();
             long endMs = startMs + dur * 60000L;
-
-            if (now >= startMs && now < endMs) {
-                setSilent(ctx, true);
-                setAlarm(ctx, am, i * 2 + 1, endMs, false);
-            } else {
-                if (startMs <= now) startMs += 24 * 60 * 60000L;
-                setAlarm(ctx, am, i * 2, startMs, true);
-                setAlarm(ctx, am, i * 2 + 1, startMs + dur * 60000L, false);
-            }
-        }
+if (now >= startMs && now < endMs) {
+    setSilent(ctx, true, vib);
+    setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
+} else if (now < startMs) {
+    setAlarm(ctx, am, i * 2, startMs, true, vib);
+    setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
+}
     }
 
-    static void setAlarm(Context ctx, AlarmManager am, int code, long time, boolean silent) {
-        Intent in = new Intent(ctx, SilentReceiver.class);
-        in.putExtra("silent", silent);
+        static void setAlarm(Context ctx, AlarmManager am, int code, long timeMs, boolean silent, boolean vib) {
+    Intent in = new Intent(ctx, SilentReceiver.class);
+    in.putExtra("silent", silent);
+    in.putExtra("vib", vib);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
@@ -189,13 +188,16 @@ card.addView(modeBtn);
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
     }
+        static void setSilent(Context ctx, boolean silent) {
+    setSilent(ctx, silent, false);
+}
 
-    static void setSilent(Context ctx, boolean silent) {
-        AudioManager audio = (AudioManager) ctx.getSystemService(AUDIO_SERVICE);
-        audio.setRingerMode(silent
-            ? AudioManager.RINGER_MODE_SILENT
-            : AudioManager.RINGER_MODE_NORMAL);
-    }
+static void setSilent(Context ctx, boolean silent, boolean vib) {
+    AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+    audio.setRingerMode(silent
+        ? (vib ? AudioManager.RINGER_MODE_VIBRATE : AudioManager.RINGER_MODE_SILENT)
+        : AudioManager.RINGER_MODE_NORMAL);
+}
 
     public static class SilentReceiver extends BroadcastReceiver {
         @Override
@@ -203,7 +205,7 @@ card.addView(modeBtn);
             if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
                 scheduleAll(ctx);
             } else {
-                setSilent(ctx, intent.getBooleanExtra("silent", true));
+    setSilent(ctx, intent.getBooleanExtra("silent", true), intent.getBooleanExtra("vib", false));
                 scheduleAll(ctx);
             }
         }
