@@ -68,6 +68,17 @@ public class MainActivity extends Activity {
         namaz.setText("5 Namaz - Kehror Pakka / Bahawalpur");
         namaz.setOnClickListener(v -> showPrayers());
         root.addView(namaz);
+                Button city = new Button(this);
+        boolean bwp = getSharedPreferences("sched", MODE_PRIVATE).getBoolean("cityBwp", false);
+        city.setText(bwp ? "City: Bahawalpur" : "City: Kehror Pakka");
+        city.setOnClickListener(v -> {
+            boolean now = getSharedPreferences("sched", MODE_PRIVATE).getBoolean("cityBwp", false);
+            getSharedPreferences("sched", MODE_PRIVATE).edit().putBoolean("cityBwp", !now).apply();
+            scheduleAll(this);
+            recreate();
+        });
+        root.addView(city);
+                applyPrayerTimes(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         root.addView(list);
@@ -195,8 +206,54 @@ card.addView(modeBtn);
             if (VALUES[i] == dur) return OPTIONS[i];
         return dur + " minute";
     }
-
+    static void applyPrayerTimes(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences("sched", MODE_PRIVATE);
+        boolean bwp = p.getBoolean("cityBwp", false);
+        double lat = bwp ? 29.395 : 29.62;
+        double lon = bwp ? 71.683 : 71.95;
+        Calendar c = Calendar.getInstance();
+        int y = c.get(Calendar.YEAR), m = c.get(Calendar.MONTH) + 1, d = c.get(Calendar.DAY_OF_MONTH);
+        if (m <= 2) { y--; m += 12; }
+        double a = Math.floor(y / 100.0), b = 2 - a + Math.floor(a / 4);
+        double jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5;
+        double dd = jd - 2451545.0;
+        double g = Math.toRadians((357.529 + 0.98560028 * dd) % 360);
+        double q = (280.459 + 0.98564736 * dd) % 360;
+        double l = Math.toRadians((q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) % 360);
+        double e = Math.toRadians(23.439 - 0.00000036 * dd);
+        double ra = Math.toDegrees(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l))) / 15;
+        if (ra < 0) ra += 24;
+        double decl = Math.asin(Math.sin(e) * Math.sin(l));
+        double eqt = q / 15 - ra;
+        double noon = 12 + 5 - lon / 15 - eqt;
+        double latR = Math.toRadians(lat);
+        String[] names = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+        double[] angs = {18, 0, 0, 0.833, 18};
+        SharedPreferences.Editor ed = p.edit();
+        for (int i = 0; i < 5; i++) {
+            double t;
+            if (i == 1) t = noon;
+            else if (i == 2) {
+                double alt = Math.atan(1 / (1 + Math.tan(Math.abs(latR - decl))));
+                double cosH = (Math.sin(alt) - Math.sin(latR) * Math.sin(decl)) / (Math.cos(latR) * Math.cos(decl));
+                t = noon + Math.toDegrees(Math.acos(cosH)) / 15;
+            } else {
+                double cosH = (-Math.sin(Math.toRadians(angs[i])) - Math.sin(latR) * Math.sin(decl)) / (Math.cos(latR) * Math.cos(decl));
+                double h = Math.toDegrees(Math.acos(cosH)) / 15;
+                t = (i == 0) ? noon - h : noon + h;
+            }
+            int mins = (int) Math.round(t * 60) - 5;
+            if (mins < 0) mins += 1440;
+            ed.putString("title" + i, names[i]);
+            ed.putInt("hour" + i, mins / 60);
+            ed.putInt("min" + i, mins % 60);
+            ed.putInt("dur" + i, 20);
+        }
+        ed.apply();
+    }
+    
     static void scheduleAll(Context ctx) {
+                applyPrayerTimes(ctx);
         SharedPreferences p = ctx.getSharedPreferences("silent", MODE_PRIVATE);
         AlarmManager am = (AlarmManager) ctx.getSystemService(ALARM_SERVICE);
         long now = System.currentTimeMillis();
