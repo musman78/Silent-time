@@ -376,11 +376,13 @@ card.addView(modeBtn);
         ed.apply();
     }
     
-    static void scheduleAll(Context ctx) {
-                applyPrayerTimes(ctx);
+        static void scheduleAll(Context ctx) {
+        applyPrayerTimes(ctx);
         SharedPreferences p = ctx.getSharedPreferences("silent", MODE_PRIVATE);
         AlarmManager am = (AlarmManager) ctx.getSystemService(ALARM_SERVICE);
         long now = System.currentTimeMillis();
+        long latestStart = -1;
+        boolean latestVib = false;
 
         for (int i = 0; i < 10; i++) {
             cancel(ctx, am, i * 2);
@@ -398,14 +400,19 @@ card.addView(modeBtn);
             start.set(Calendar.SECOND, 0);
             long startMs = start.getTimeInMillis();
             long endMs = startMs + dur * 60000L;
-if (now >= startMs && now < endMs) {
-    setSilent(ctx, true, vib);
-    setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
-} else if (now < startMs) {
-    setAlarm(ctx, am, i * 2, startMs, true, vib);
-    setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
-}
-    }
+
+            if (now >= startMs && now < endMs) {
+                if (startMs > latestStart) {
+                    latestStart = startMs;
+                    latestVib = vib;
+                }
+                setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
+            } else if (now < startMs) {
+                setAlarm(ctx, am, i * 2, startMs, true, vib);
+                setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
+            }
+        }
+        if (latestStart != -1) setSilent(ctx, true, latestVib);
     }
         static void setAlarm(Context ctx, AlarmManager am, int code, long timeMs, boolean silent, boolean vib) {
     Intent in = new Intent(ctx, SilentReceiver.class);
