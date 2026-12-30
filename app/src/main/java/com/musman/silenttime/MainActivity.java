@@ -455,7 +455,6 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
                 scheduleAll(ctx);
             } else {
-    
     setSilent(ctx, intent.getBooleanExtra("silent", true), intent.getBooleanExtra("vib", false));
                 scheduleAll(ctx);
                 }}}
