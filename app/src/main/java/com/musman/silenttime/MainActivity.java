@@ -455,7 +455,7 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
                 scheduleAll(ctx);
             } else {
-                            android.widget.Toast.makeText(ctx, "vib=" + intent.getBooleanExtra("vib", false), android.widget.Toast.LENGTH_LONG).show();
+    
     setSilent(ctx, intent.getBooleanExtra("silent", true), intent.getBooleanExtra("vib", false));
                 scheduleAll(ctx);
                 }}}
