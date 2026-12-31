@@ -403,15 +403,18 @@ card.addView(modeBtn);
             start.set(Calendar.MINUTE, min);
             start.set(Calendar.SECOND, 0);
             long startMs = start.getTimeInMillis();
-            long endMs = startMs + dur * 60000L;
-
-            if (now >= startMs && now < endMs) {
+long endMs = startMs + dur * 60000L;
+if (endMs <= now) {
+    startMs += 86400000L;
+    endMs += 86400000L;
+}
+if (now >= startMs && now < endMs) {
                 if (startMs > latestStart) {
                     latestStart = startMs;
                     latestVib = vib;
                 }
                 setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
-            } else if (now < startMs) {
+            } else {
                 setAlarm(ctx, am, i * 2, startMs, true, vib);
                 setAlarm(ctx, am, i * 2 + 1, endMs, false, false);
             }
