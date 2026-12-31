@@ -490,6 +490,27 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             }
         }).start();
     }
+    void showTajIndex() {
+    String[] n = "الفاتحہ,البقرہ,آل عمران,النساء,المائدہ,الانعام,الاعراف,الانفال,التوبہ,یونس,ہود,یوسف,الرعد,ابراہیم,الحجر,النحل,بنی اسرائیل,الکہف,مریم,طٰہٰ,الانبیاء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنکبوت,الروم,لقمان,السجدہ,الاحزاب,سبا,فاطر,یٰس,الصافات,ص,الزمر,المؤمن,حم السجدہ,الشورٰی,الزخرف,الدخان,الجاثیہ,الاحقاف,محمد,الفتح,الحجرات,ق,الذاریات,الطور,النجم,القمر,الرحمٰن,الواقعہ,الحدید,المجادلہ,الحشر,الممتحنہ,الصف,الجمعہ,المنافقون,التغابن,الطلاق,التحریم,الملک,القلم,الحاقہ,المعارج,نوح,الجن,المزمل,المدثر,القیامہ,الدھر,المرسلات,النبا,النازعات,عبس,التکویر,الانفطار,المطففین,الانشقاق,البروج,الطارق,الاعلٰی,الغاشیہ,الفجر,البلد,الشمس,اللیل,الضحٰی,الم نشرح,التین,العلق,القدر,البینہ,الزلزال,العادیات,القارعہ,التکاثر,العصر,الھمزہ,الفیل,قریش,الماعون,الکوثر,الکافرون,النصر,اللہب,الاخلاص,الفلق,الناس".split(",");
+    int[] pg = {2,3,46,70,97,116,137,160,169,188,200,213,225,231,236,241,255,265,276,282,291,300,309,318,326,333,341,348,356,361,365,368,371,379,385,390,396,401,407,411,417,423,427,432,437,439,441,445,447,451,453,455,457,459,461,463,467,470,473,475,477,479,480,482,483,484,486,488,490,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548};
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    Button back = new Button(this);
+    back.setText("← واپس");
+    back.setOnClickListener(v -> showTajPdf());
+    box.addView(back);
+    for (int i = 0; i < n.length; i++) {
+        final int p = pg[i] - 1;
+        Button b = new Button(this);
+        b.setText((i + 1) + ". " + n[i]);
+        b.setTextSize(18);
+        b.setOnClickListener(v -> renderTaj(p));
+        box.addView(b);
+    }
+    android.widget.ScrollView sv = new android.widget.ScrollView(this);
+    sv.addView(box);
+    setContentView(sv);
+    }
         void renderTaj(int page) {
         try {
             android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(new java.io.File(getFilesDir(), "taj.pdf"), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
@@ -529,6 +550,10 @@ root.addView(back);
             prev.setText("پچھلا صفحہ");
             prev.setOnClickListener(v -> renderTaj(p - 1));
             bar.addView(prev);
+            Button idx = new Button(this);
+idx.setText("فہرست");
+idx.setOnClickListener(v -> showTajIndex());
+bar.addView(idx);
             root.addView(bar);
             setContentView(root);
         } catch (Exception e) {
