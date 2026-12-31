@@ -500,7 +500,7 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
     back.setOnClickListener(v -> showTajPdf());
     box.addView(back);
     for (int i = 0; i < n.length; i++) {
-        final int p = pg[i] - 1;
+        final int p = pg[i];
         Button b = new Button(this);
         b.setText((i + 1) + ". " + n[i]);
         b.setTextSize(18);
