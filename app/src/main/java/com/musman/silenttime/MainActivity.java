@@ -106,6 +106,10 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(32, 32, 32, 32);
         sv.addView(box);
+            Button back = new Button(this);
+back.setText("← واپس");
+back.setOnClickListener(v -> recreate());
+box.addView(back);
         TextView title = new TextView(this);
         title.setText("قرآن پاک");
         title.setTextSize(28);
@@ -506,7 +510,10 @@ static void setSilent(Context ctx, boolean silent, boolean vib) {
             LinearLayout root = new LinearLayout(this);
             root.setOrientation(LinearLayout.VERTICAL);
             android.widget.ImageView img = new android.widget.ImageView(this);
-            img.setImageBitmap(bm);
+            img.setImageBitmap(bm);Button back = new Button(this);
+back.setText("← واپس");
+back.setOnClickListener(v -> recreate());
+root.addView(back);
             img.setAdjustViewBounds(true);
             root.addView(img);
             LinearLayout bar = new LinearLayout(this);
